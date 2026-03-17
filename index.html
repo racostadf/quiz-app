@@ -1,0 +1,1480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quiz App</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%236366f1'/><rect x='3' y='3' width='94' height='94' rx='17' fill='none' stroke='white' stroke-width='4'/><polygon points='50,18 83,35 50,52 17,35' fill='white'/><path d='M33,41 L33,62 Q50,70 67,62 L67,41 L50,52 Z' fill='white'/><line x1='83' y1='35' x2='83' y2='58' stroke='white' stroke-width='4.5' stroke-linecap='round'/><circle cx='83' cy='63' r='5.5' fill='white'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Epilogue:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --primary: #4F46E5;
+      --primary-hover: #4338CA;
+      --success: #059669;
+      --danger: #E11D48;
+      --warning: #D97706;
+      --bg: #FFFFFF;
+      --card: #FFFFFF;
+      --surface: #F9F9F9;
+      --text: #0A0A0A;
+      --muted: #6E6E6E;
+      --border: #E4E4E4;
+      --radius: 8px;
+    }
+
+    body {
+      font-family: 'Epilogue', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg); color: var(--text); min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Header ─────────────────────────────────────────── */
+    header {
+      background: var(--bg); border-bottom: 1px solid var(--border);
+      padding: 0 1.5rem; height: 52px; position: sticky; top: 0; z-index: 100;
+    }
+    .header-inner { max-width: 900px; margin: 0 auto; display: flex; align-items: center; gap: 0.65rem; height: 100%; }
+    .header-brand { display: flex; align-items: center; gap: 0.5rem; flex: 1; min-width: 0; }
+    .header-icon { width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; font-size: 0.95rem; flex-shrink: 0; background: var(--primary); border-radius: 7px; }
+    header h1 { font-family: 'Syne', sans-serif; font-size: 0.95rem; font-weight: 800; letter-spacing: -0.02em; color: var(--text); }
+    header .subtitle { font-family: 'JetBrains Mono', monospace; font-size: 0.62rem; letter-spacing: 0.04em; color: var(--muted); margin-top: 0.05rem; }
+    .back-btn { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 0.88rem; padding: 0.22rem 0.38rem; border-radius: 4px; line-height: 1; flex-shrink: 0; transition: color 0.1s, background 0.1s; }
+    .back-btn:hover { color: var(--text); background: var(--surface); }
+
+    /* ── Layout ──────────────────────────────────────────── */
+    main { max-width: 900px; margin: 0 auto; padding: 2rem 1.5rem 5rem; }
+    .view { display: none; animation: fadeIn 0.15s ease; }
+    .view.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    /* ── Generic card ────────────────────────────────────── */
+    .card { background: var(--card); border-radius: var(--radius); padding: 1.25rem; border: 1px solid var(--border); }
+
+    /* ── Page heading ────────────────────────────────────── */
+    .page-heading { margin-bottom: 1.5rem; display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; }
+    .page-heading h1 { font-family: 'Syne', sans-serif; font-size: 1.75rem; font-weight: 800; letter-spacing: -0.03em; color: var(--text); }
+    .page-heading p { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 0.02em; color: var(--muted); margin-top: 0.3rem; }
+
+    /* ── View toggle (Notion-style) ──────────────────── */
+    .view-toggle { display: flex; align-items: center; gap: 2px; flex-shrink: 0; padding-bottom: 2px; }
+    .view-toggle-btn { width: 28px; height: 28px; border: 1px solid transparent; background: transparent; border-radius: 5px; color: var(--muted); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.78rem; transition: all 0.1s; font-family: inherit; }
+    .view-toggle-btn:hover { background: var(--surface); border-color: var(--border); color: var(--text); }
+    .view-toggle-btn.active { background: var(--surface); border-color: var(--border); color: var(--text); }
+
+    /* ── Grid / box card view ────────────────────────── */
+    .topics-box-view { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+    .topic-card-box { background: var(--card); border: 1px solid var(--border); border-radius: 8px; overflow: visible; transition: box-shadow 0.15s, border-color 0.15s; position: relative; display: flex; flex-direction: column; }
+    .topic-card-box:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.07); border-color: #d0d0d0; }
+    .topic-card-box__banner { height: 72px; border-radius: 7px 7px 0 0; overflow: hidden; position: relative; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .topic-card-box__banner img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .topic-card-box__body { padding: 0.7rem 0.78rem 0.68rem; display: flex; flex-direction: column; flex: 1; }
+    .topic-card-box__title { font-size: 0.84rem; font-weight: 600; color: var(--text); line-height: 1.35; margin-bottom: 4px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .topic-card-box__meta { font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; color: var(--muted); display: flex; align-items: center; gap: 0.28rem; margin-bottom: 0.65rem; flex: 1; align-content: flex-start; }
+    .topic-card-box__dot { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; display: inline-block; }
+    .topic-card-box__footer { display: flex; align-items: center; justify-content: space-between; gap: 0.3rem; margin-top: auto; }
+
+    /* ── Topics list ─────────────────────────────────────── */
+    .topics-list { border: 1px solid var(--border); border-radius: var(--radius); overflow: visible; }
+    .topics-list .topic-row:first-child { border-radius: var(--radius) var(--radius) 0 0; }
+    .topics-list .topic-row:last-child  { border-radius: 0 0 var(--radius) var(--radius); }
+    .topic-row { display: flex; align-items: center; padding: 0.72rem 1rem; gap: 0.85rem; border-bottom: 1px solid var(--border); background: var(--card); transition: background 0.1s; }
+    .topic-row:last-child { border-bottom: none; }
+    .topic-row:hover { background: var(--surface); }
+    .topic-row__icon { width: 28px; height: 28px; border-radius: 5px; display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0; }
+    .topic-row__info { flex: 1; min-width: 0; }
+    .topic-row__title { font-size: 0.875rem; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .topic-row__count { font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; color: var(--muted); margin-top: 2px; display: flex; align-items: center; gap: 0.3rem; }
+    .topic-row__dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; display: inline-block; }
+    .topic-row__actions { display: flex; align-items: center; gap: 0.3rem; flex-shrink: 0; }
+
+    /* ── Buttons ─────────────────────────────────────────── */
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.28rem; border-radius: var(--radius); padding: 0.38rem 0.8rem; font-size: 0.8rem; font-weight: 500; cursor: pointer; transition: all 0.1s; white-space: nowrap; font-family: inherit; border: 1px solid transparent; }
+    .btn:active { opacity: 0.82; }
+    .btn:disabled { opacity: 0.38; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: white; border-color: var(--primary); }
+    .btn-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+    .btn-secondary { background: var(--surface); color: var(--text); border-color: var(--border); }
+    .btn-secondary:hover { background: var(--border); }
+    .btn-danger { background: transparent; color: var(--danger); border-color: #fca5a5; }
+    .btn-danger:hover { background: #fef2f2; }
+    .btn-outline { background: transparent; color: var(--primary); border-color: var(--border); }
+    .btn-outline:hover { border-color: var(--primary); background: rgba(79,70,229,0.05); }
+    .btn-lg { padding: 0.5rem 1.2rem; font-size: 0.84rem; }
+    .btn-sm { padding: 0.25rem 0.55rem; font-size: 0.74rem; }
+
+    /* ── Header actions ──────────────────────────────────── */
+    .header-actions { display: flex; align-items: center; gap: 0.3rem; flex-shrink: 0; margin-left: auto; }
+    .btn-icon { width: 30px; height: 30px; background: none; border: 1px solid transparent; border-radius: 5px; color: var(--muted); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; transition: all 0.1s; font-family: inherit; }
+    .btn-icon:hover { background: var(--surface); border-color: var(--border); color: var(--text); }
+    .btn-nav { background: none; border: 1px solid transparent; color: var(--muted); border-radius: 5px; padding: 0.28rem 0.58rem; font-size: 0.76rem; font-weight: 500; cursor: pointer; font-family: inherit; display: flex; align-items: center; gap: 0.28rem; white-space: nowrap; transition: all 0.1s; }
+    .btn-nav:hover { background: var(--surface); border-color: var(--border); color: var(--text); }
+    .btn-nav-primary { background: var(--surface); border-color: var(--border); color: var(--text); }
+    .btn-nav-primary:hover { background: var(--border); }
+    .btn-nav-connected { color: var(--success); border-color: rgba(15,155,88,0.35); background: rgba(15,155,88,0.07); }
+    .btn-nav-connected:hover { background: rgba(15,155,88,0.13); }
+    #nextBtn { padding: 0.28rem 0.68rem; font-size: 0.77rem; }
+
+    /* ── Header progress ─────────────────────────────────── */
+    #headerProgress { display: flex; align-items: center; gap: 0.42rem; border: 1px solid var(--border); border-radius: 20px; padding: 0.22rem 0.58rem; min-width: 96px; }
+    .nav-progress-track { flex: 1; height: 3px; background: var(--border); border-radius: 100px; overflow: hidden; }
+    #headerProgressFill { height: 100%; background: var(--primary); border-radius: 100px; transition: width 0.4s ease; }
+    #headerProgressLabel { font-size: 0.67rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
+
+    /* ── 3-dot menu ──────────────────────────────────────── */
+    .topic-card-menu { position: relative; flex-shrink: 0; }
+    .menu-btn { width: 28px; height: 28px; background: none; border: none; border-radius: 4px; cursor: pointer; color: var(--muted); display: flex; align-items: center; justify-content: center; font-size: 0.85rem; transition: background 0.1s, color 0.1s; font-family: inherit; }
+    .menu-btn:hover { background: var(--border); color: var(--text); }
+    .menu-dropdown { position: absolute; top: calc(100% + 4px); right: 0; background: var(--card); border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 4px 16px rgba(0,0,0,0.1); min-width: 148px; display: none; z-index: 50; overflow: hidden; animation: fadeIn 0.1s ease; }
+    .menu-dropdown.open { display: block; }
+    .menu-item { display: flex; align-items: center; gap: 0.5rem; padding: 0.45rem 0.8rem; font-size: 0.75rem; font-weight: 400; cursor: pointer; color: var(--text); transition: background 0.1s; }
+    .menu-item i { width: 14px; text-align: center; color: var(--muted); }
+    .menu-item:hover { background: var(--surface); }
+    .menu-item-danger { color: var(--danger); }
+    .menu-item-danger i { color: var(--danger); }
+    .menu-item-danger:hover { background: #fef2f2; }
+
+    /* ── Section header ──────────────────────────────────── */
+    .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+    .section-title { font-family: 'Syne', sans-serif; font-size: 0.9rem; font-weight: 800; letter-spacing: -0.01em; }
+
+    /* ── Empty state ─────────────────────────────────────── */
+    .empty-state { text-align: center; padding: 3rem 1rem; color: var(--muted); }
+    .empty-state .icon { font-size: 2.5rem; display: block; margin-bottom: 0.65rem; }
+    .empty-state h3 { font-size: 0.95rem; font-weight: 600; color: var(--text); margin-bottom: 0.28rem; }
+    .empty-state p { margin-bottom: 1.25rem; font-size: 0.82rem; }
+
+    /* ── Forms ───────────────────────────────────────────── */
+    .form-group { margin-bottom: 1rem; }
+    label { display: block; font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; font-weight: 500; color: var(--muted); margin-bottom: 0.38rem; text-transform: uppercase; letter-spacing: 0.07em; }
+    input[type="text"], textarea { width: 100%; border: 1px solid var(--border); border-radius: var(--radius); padding: 0.58rem 0.78rem; font-size: 0.875rem; font-family: inherit; transition: border-color 0.1s, box-shadow 0.1s; outline: none; background: var(--bg); color: var(--text); }
+    input[type="text"]:focus, textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79,70,229,0.12); }
+    textarea { resize: vertical; min-height: 85px; }
+
+    /* ── Option rows ─────────────────────────────────────── */
+    .options-list { display: flex; flex-direction: column; gap: 0.5rem; }
+    .option-row { display: flex; align-items: center; gap: 0.6rem; background: var(--surface); border-radius: var(--radius); padding: 0.32rem 0.5rem 0.32rem 0.32rem; border: 1px solid var(--border); transition: border-color 0.1s; }
+    .option-row.selected { background: rgba(79,70,229,0.05); border-color: rgba(79,70,229,0.35); }
+    .option-label-badge { width: 26px; height: 26px; border-radius: 50%; background: var(--card); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 0.76rem; flex-shrink: 0; color: var(--muted); transition: all 0.1s; }
+    .option-row input[type="radio"] { display: none; }
+    .option-row.selected .option-label-badge { background: var(--primary); color: white; border-color: var(--primary); }
+    .option-row .option-input { flex: 1; background: transparent; border-color: transparent; padding: 0.32rem 0.45rem; font-size: 0.84rem; }
+    .option-row .option-input:focus { background: var(--card); border-color: rgba(79,70,229,0.4); box-shadow: none; }
+    .correct-btn { background: none; border: 1px solid var(--border); border-radius: 4px; padding: 0.2rem 0.45rem; font-size: 0.7rem; font-weight: 500; cursor: pointer; color: var(--muted); white-space: nowrap; transition: all 0.1s; font-family: inherit; }
+    .option-row.selected .correct-btn { background: #dcfce7; border-color: #86efac; color: #16a34a; }
+
+    /* ── Question list ───────────────────────────────────── */
+    .question-list { display: flex; flex-direction: column; }
+    .question-item { display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.8rem 0.75rem; border-bottom: 1px solid var(--border); transition: background 0.1s; }
+    .question-item:last-child { border-bottom: none; }
+    .question-item:hover { background: var(--surface); }
+    .question-num { min-width: 22px; height: 22px; background: var(--surface); border: 1px solid var(--border); color: var(--muted); border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; font-weight: 600; flex-shrink: 0; margin-top: 1px; }
+    .question-text-preview { flex: 1; font-size: 0.84rem; line-height: 1.45; word-break: break-word; }
+    .question-answer-preview { font-size: 0.73rem; color: var(--muted); margin-top: 0.18rem; }
+    .question-item-actions { display: flex; gap: 0.3rem; flex-shrink: 0; }
+
+    /* ── Progress bar ────────────────────────────────────── */
+    .progress-bar-wrap { background: var(--surface); border-radius: 100px; height: 5px; margin-bottom: 1.2rem; overflow: hidden; border: 1px solid var(--border); }
+    .progress-bar-fill { height: 100%; background: var(--primary); border-radius: 100px; transition: width 0.4s ease; }
+    .progress-label { font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; color: var(--muted); text-align: right; margin-bottom: 0.38rem; }
+
+    /* ── Quiz ────────────────────────────────────────────── */
+    .quiz-question { font-family: 'Syne', sans-serif; font-size: 1.15rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.35; margin-bottom: 1.35rem; color: var(--text); }
+    .quiz-options { display: flex; flex-direction: column; gap: 0.5rem; }
+    .quiz-option { display: flex; align-items: center; gap: 0.85rem; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.72rem 1rem; cursor: pointer; transition: all 0.1s; text-align: left; width: 100%; font-size: 0.875rem; color: var(--text); font-family: inherit; font-weight: 400; box-sizing: border-box; min-width: 0; }
+    .quiz-option .opt-text { flex: 1; min-width: 0; word-break: break-word; }
+    .quiz-option:not(.answered):hover { border-color: var(--primary); background: rgba(79,70,229,0.04); }
+    .quiz-option .opt-badge { width: 28px; height: 28px; border-radius: 50%; background: var(--surface); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 0.78rem; flex-shrink: 0; transition: all 0.12s; color: var(--muted); }
+    .quiz-option.correct { border-color: rgba(5,150,105,0.4); background: rgba(5,150,105,0.06); color: #065F46; }
+    .quiz-option.correct .opt-badge { background: var(--success); color: white; border-color: var(--success); }
+    .quiz-option.wrong { border-color: rgba(225,29,72,0.3); background: rgba(225,29,72,0.04); }
+    .quiz-option.wrong .opt-badge { background: var(--danger); color: white; border-color: var(--danger); }
+    .quiz-option.answered { cursor: default; }
+    .quiz-nav { margin-top: 1.1rem; display: flex; justify-content: flex-end; }
+
+    /* ── Results ─────────────────────────────────────────── */
+    .results-hero { background: var(--surface); border-radius: var(--radius); padding: 2rem 1.5rem; text-align: center; border: 1px solid var(--border); margin-bottom: 1.25rem; }
+    .score-emoji { font-size: 2.4rem; margin-bottom: 0.55rem; display: block; }
+    .score-ring-wrap { width: 105px; height: 105px; margin: 0 auto 0.9rem; }
+    .score-ring-bg { width: 105px; height: 105px; border-radius: 50%; background: var(--card); border: 2px solid var(--border); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .score-num { font-family: 'Syne', sans-serif; font-size: 2.2rem; font-weight: 800; letter-spacing: -0.04em; line-height: 1; color: var(--primary); }
+    .score-denom { font-size: 0.76rem; color: var(--muted); }
+    .score-pct { font-family: 'Syne', sans-serif; font-size: 1.3rem; font-weight: 800; letter-spacing: -0.02em; color: var(--primary); }
+    .score-label { font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; letter-spacing: 0.06em; color: var(--muted); margin-top: 0.25rem; }
+    .results-actions { display: flex; gap: 0.55rem; justify-content: center; flex-wrap: wrap; margin-top: 1.2rem; }
+    .results-hero .btn-outline { color: var(--text); border-color: var(--border); }
+    .results-hero .btn-outline:hover { background: var(--border); }
+
+    /* ── Review list ─────────────────────────────────────── */
+    .review-list { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-top: 0.5rem; }
+    .review-item { background: var(--card); padding: 0.8rem 1rem; border-bottom: 1px solid var(--border); border-left: 3px solid var(--border); }
+    .review-item:last-child { border-bottom: none; }
+    .review-item.r-correct { border-left-color: var(--success); }
+    .review-item.r-wrong { border-left-color: var(--danger); }
+    .review-q { font-size: 0.84rem; font-weight: 500; margin-bottom: 0.32rem; }
+    .review-answer { font-size: 0.76rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 0.25rem; align-items: center; }
+    .review-answer span { font-weight: 500; }
+    .review-correct { color: var(--success); background: rgba(5,150,105,0.08); padding: 0.1rem 0.38rem; border-radius: 4px; }
+    .review-wrong { color: var(--danger); background: rgba(225,29,72,0.07); padding: 0.1rem 0.38rem; border-radius: 4px; }
+
+    /* ── Modal ───────────────────────────────────────────── */
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.32); z-index: 200; align-items: center; justify-content: center; padding: 1rem; }
+    .modal-overlay.open { display: flex; }
+    .modal { background: var(--card); border-radius: var(--radius); padding: 1.5rem; width: 100%; max-width: 420px; border: 1px solid var(--border); box-shadow: 0 8px 28px rgba(0,0,0,0.1); animation: slideUp 0.18s ease; }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+    .modal h3 { font-family: 'Syne', sans-serif; margin-bottom: 0.85rem; font-size: 1rem; font-weight: 800; letter-spacing: -0.02em; }
+    .modal-actions { display: flex; gap: 0.45rem; justify-content: flex-end; margin-top: 1rem; }
+
+    /* ── Alerts ──────────────────────────────────────────── */
+    .alert { padding: 0.6rem 0.85rem; border-radius: var(--radius); margin-bottom: 0.8rem; font-size: 0.79rem; border: 1px solid; }
+    .alert-error { background: rgba(225,29,72,0.06); color: var(--danger); border-color: rgba(225,29,72,0.3); }
+    .alert-info { background: rgba(79,70,229,0.06); color: var(--primary); border-color: rgba(79,70,229,0.25); }
+
+    /* ── Import ──────────────────────────────────────────── */
+    .btn-import { background: rgba(5,150,105,0.07); color: var(--success); border: 1px solid rgba(5,150,105,0.3); }
+    .btn-import:hover { background: rgba(5,150,105,0.12); }
+    .import-summary { font-size: 0.84rem; line-height: 1.8; }
+    .import-summary .ok { color: var(--success); font-weight: 600; }
+    .import-summary .warn { color: var(--warning); font-weight: 600; }
+    .import-summary .err { color: var(--danger); font-weight: 600; }
+    .import-skipped { margin-top: 0.6rem; max-height: 160px; overflow-y: auto; font-size: 0.76rem; background: var(--surface); border: 1px solid var(--border); border-radius: 5px; padding: 0.5rem 0.72rem; color: var(--muted); }
+    .import-skipped li { margin-bottom: 0.16rem; }
+
+    /* ── Edit-topic image side panel ─────────────────────── */
+    .topic-edit-side { width: 100px; min-width: 100px; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; flex-shrink: 0; border-left: 1px solid var(--border); }
+    .topic-edit-side img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .banner-overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.28); z-index: 2; opacity: 0; transition: opacity 0.12s; }
+    .topic-edit-side:hover .banner-overlay { opacity: 1; }
+    .banner-btns { position: absolute; bottom: 0.55rem; left: 0; right: 0; display: flex; justify-content: center; gap: 0.3rem; z-index: 3; opacity: 0; transition: opacity 0.12s; }
+    .topic-edit-side:hover .banner-btns { opacity: 1; }
+    .banner-btn { background: rgba(0,0,0,0.72); color: white; border: 1px solid rgba(255,255,255,0.2); border-radius: 4px; padding: 0.2rem 0.45rem; font-size: 0.68rem; font-weight: 500; cursor: pointer; font-family: inherit; display: flex; align-items: center; gap: 0.18rem; }
+    .banner-btn:hover { background: rgba(0,0,0,0.88); }
+    .topic-banner-initial { font-size: 2rem; font-weight: 700; color: rgba(255,255,255,0.8); position: relative; z-index: 1; user-select: none; }
+    .topic-banner-emoji { font-size: 2.2rem; line-height: 1; position: relative; z-index: 1; user-select: none; }
+
+    /* ── Preset picker ───────────────────────────────────── */
+    .preset-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.48rem; max-height: 300px; overflow-y: auto; padding: 0.1rem; }
+    .preset-thumb { border-radius: 5px; overflow: hidden; cursor: pointer; aspect-ratio: 3/2; border: 2px solid transparent; transition: all 0.1s; display: flex; align-items: center; justify-content: center; }
+    .preset-thumb:hover { transform: scale(1.04); }
+    .preset-thumb.selected { border-color: var(--primary); }
+    .preset-thumb-content { display: flex; flex-direction: column; align-items: center; gap: 0.13rem; }
+    .preset-thumb-emoji { font-size: 1.5rem; line-height: 1; }
+    .preset-thumb-label { font-size: 0.55rem; font-weight: 600; color: rgba(255,255,255,0.9); }
+    .preset-upload-thumb { background: var(--surface) !important; border: 1px dashed var(--border) !important; }
+    .preset-upload-thumb .preset-thumb-label { color: var(--muted); }
+
+    /* ── Dark mode ───────────────────────────────────────── */
+    body.dark {
+      --bg: #0F0F10; --card: #161618; --surface: #1C1C1F;
+      --text: #FAFAFA; --muted: #737378; --border: rgba(255,255,255,0.08);
+    }
+    body.dark input[type="text"], body.dark textarea { background: #111113; border-color: rgba(255,255,255,0.1); }
+    body.dark .option-row { background: #111113; }
+    body.dark .option-row.selected { background: rgba(79,70,229,0.12); border-color: rgba(79,70,229,0.4); }
+    body.dark .option-row .option-input:focus { background: #0F0F10; }
+    body.dark .quiz-option { background: #161618; }
+    body.dark .quiz-option:not(.answered):hover { background: rgba(79,70,229,0.08); border-color: rgba(79,70,229,0.4); }
+    body.dark .quiz-option.correct { background: rgba(5,150,105,0.1); border-color: rgba(5,150,105,0.4); color: #6EE7B7; }
+    body.dark .quiz-option.wrong { background: rgba(225,29,72,0.08); border-color: rgba(225,29,72,0.35); }
+    body.dark .question-item:hover { background: #1C1C1F; }
+    body.dark .modal { background: #161618; }
+    body.dark .menu-dropdown { background: #1C1C1F; border-color: rgba(255,255,255,0.1); }
+    body.dark .menu-item:hover { background: #252528; }
+    body.dark .menu-item-danger:hover { background: rgba(225,29,72,0.1); }
+    body.dark .btn-secondary { background: #1C1C1F; border-color: rgba(255,255,255,0.1); }
+    body.dark .btn-secondary:hover { background: #252528; }
+    body.dark .btn-danger { background: transparent; }
+    body.dark .results-hero { background: #161618; }
+    body.dark .review-correct { background: rgba(5,150,105,0.12); color: #6EE7B7; }
+    body.dark .review-wrong { background: rgba(225,29,72,0.1); color: #FDA4AF; }
+    body.dark .option-row.selected .correct-btn { background: rgba(5,150,105,0.12); border-color: rgba(5,150,105,0.3); color: #6EE7B7; }
+    body.dark .preset-upload-thumb { background: #1C1C1F !important; }
+    body.dark .alert-error { background: rgba(225,29,72,0.1); border-color: rgba(225,29,72,0.3); }
+    body.dark .topic-edit-side { border-left-color: var(--border); }
+    body.dark .topic-card-box:hover { box-shadow: 0 2px 12px rgba(0,0,0,0.5); border-color: rgba(255,255,255,0.14); }
+    body.dark .view-toggle-btn.active { background: #252528; border-color: rgba(255,255,255,0.12); color: #fff; }
+    body.dark .topics-list .topic-row:first-child { background: #161618; }
+    body.dark .topics-list .topic-row:last-child { background: #161618; }
+
+    /* ── Responsive ──────────────────────────────────────── */
+    @media (max-width: 540px) {
+      main { padding: 1.25rem 1rem 5rem; }
+      header { padding: 0 1rem; }
+      .topic-edit-side { width: 80px; min-width: 80px; }
+      .quiz-option { padding: 0.62rem 0.8rem; gap: 0.6rem; }
+      .quiz-option .opt-badge { width: 24px; height: 24px; font-size: 0.7rem; }
+      .quiz-question { font-size: 0.95rem; }
+      .card { padding: 1rem; }
+      .btn-nav .nav-label { display: none; }
+      .btn-nav { padding: 0.25rem 0.45rem; }
+      .header-actions { gap: 0.22rem; }
+      .topic-row { padding: 0.65rem 0.75rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <button class="back-btn" id="backBtn" style="display:none"><i class="fa-solid fa-arrow-left"></i></button>
+    <div class="header-brand">
+      <div class="header-icon">📖</div>
+      <div>
+        <h1 id="headerTitle">Quiz App</h1>
+        <div class="subtitle" id="headerSubtitle">Your personal quiz trainer</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn-nav" id="navFileBtn" style="display:none">
+        <i class="fa-solid fa-floppy-disk"></i><span class="nav-label"> Save to File</span>
+      </button>
+      <button class="btn-nav" id="navImportBtn" onclick="document.getElementById('csvFileInput').click()" style="display:none">
+        <i class="fa-solid fa-file-import"></i><span class="nav-label"> Import CSV</span>
+      </button>
+      <button class="btn-nav btn-nav-primary" id="navNewTopicBtn" onclick="openNewTopicModal()" style="display:none">
+        <i class="fa-solid fa-plus"></i><span class="nav-label"> New Topic</span>
+      </button>
+      <div id="headerProgress" style="display:none">
+        <div class="nav-progress-track">
+          <div id="headerProgressFill" style="width:0%"></div>
+        </div>
+        <span id="headerProgressLabel">0/0</span>
+      </div>
+      <button class="btn-icon" id="darkModeBtn" onclick="toggleDarkMode()" title="Toggle dark mode">
+        <i class="fa-solid fa-moon"></i>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- HOME VIEW -->
+  <div class="view active" id="viewHome">
+    <input type="file" id="csvFileInput" accept=".csv,.txt" style="display:none">
+    <div class="page-heading">
+      <div>
+        <h1>My Topics</h1>
+        <p>Choose a topic to start practicing</p>
+      </div>
+      <div class="view-toggle" id="viewToggle" style="display:none">
+        <button class="view-toggle-btn active" id="btnViewList" onclick="setViewMode('list')" title="List view">
+          <i class="fa-solid fa-list"></i>
+        </button>
+        <button class="view-toggle-btn" id="btnViewGrid" onclick="setViewMode('grid')" title="Grid view">
+          <i class="fa-solid fa-border-all"></i>
+        </button>
+      </div>
+    </div>
+    <div id="topicsContainer">
+      <div class="empty-state" id="emptyState">
+        <span class="icon">📚</span>
+        <h3>No topics yet</h3>
+        <p>Create your first topic and start adding questions!</p>
+        <button class="btn btn-primary" onclick="openNewTopicModal()"><i class="fa-solid fa-plus"></i> New Topic</button>
+      </div>
+    </div>
+    <div id="topicsGrid" style="display:none"></div>
+  </div>
+
+  <!-- EDIT TOPIC VIEW -->
+  <div class="view" id="viewEditTopic">
+    <input type="file" id="topicImgInput" accept="image/*" style="display:none" onchange="onTopicImgSelected(event)">
+    <div class="card" style="margin-bottom:1rem; padding:0; overflow:hidden;">
+      <div id="topicEditStripe" style="height:5px;width:100%;"></div>
+      <div style="display:flex; align-items:stretch;">
+        <div style="flex:1; padding:1.1rem 1.4rem 1.25rem; min-width:0;">
+          <div class="form-group" style="margin-bottom:0">
+            <label for="topicNameInput">Topic Name</label>
+            <input type="text" id="topicNameInput" placeholder="e.g. World Geography" maxlength="80">
+          </div>
+        </div>
+        <div id="topicEditBanner" class="topic-edit-side"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="section-header">
+        <span class="section-title">Questions</span>
+        <button class="btn btn-primary btn-sm" onclick="openEditQuestion(null)"><i class="fa-solid fa-plus"></i> Add Question</button>
+      </div>
+      <div id="questionList">
+        <div class="empty-state" style="padding:1.5rem">
+          <p style="margin-bottom:0;color:var(--muted);font-size:0.9rem">No questions yet. Add your first question!</p>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:1rem;display:flex;gap:0.75rem;flex-wrap:wrap">
+      <button class="btn btn-primary" onclick="saveTopic()"><i class="fa-solid fa-floppy-disk"></i> Save Topic</button>
+      <button class="btn btn-secondary" onclick="showView('home')"><i class="fa-solid fa-xmark"></i> Cancel</button>
+    </div>
+  </div>
+
+  <!-- EDIT QUESTION VIEW -->
+  <div class="view" id="viewEditQuestion">
+    <div class="card">
+      <div class="form-group">
+        <label for="questionTextInput">Question</label>
+        <textarea id="questionTextInput" placeholder="Enter your question here..." rows="3"></textarea>
+      </div>
+      <div class="form-group">
+        <label>Options &amp; Correct Answer <span style="color:var(--muted);font-weight:400">(click ✓ to mark correct)</span></label>
+        <div class="options-list" id="optionsList"></div>
+      </div>
+      <div id="questionError" class="alert alert-error" style="display:none"></div>
+      <div style="display:flex;gap:0.75rem;flex-wrap:wrap;margin-top:0.5rem">
+        <button class="btn btn-primary btn-lg" onclick="saveQuestion()"><i class="fa-solid fa-floppy-disk"></i> Save Question</button>
+        <button class="btn btn-secondary btn-lg" onclick="showView('editTopic')"><i class="fa-solid fa-xmark"></i> Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- QUIZ VIEW -->
+  <div class="view" id="viewQuiz">
+    <div class="card">
+      <div class="quiz-question" id="quizQuestion"></div>
+      <div class="quiz-options" id="quizOptions"></div>
+      <div class="quiz-nav">
+        <button class="btn btn-primary btn-lg" id="nextBtn" style="display:none" onclick="nextQuestion()">Next <i class="fa-solid fa-arrow-right"></i></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULTS VIEW -->
+  <div class="view" id="viewResults">
+    <div class="results-hero">
+      <span class="score-emoji" id="scoreEmoji"></span>
+      <div class="score-ring-wrap">
+        <div class="score-ring-bg">
+          <div class="score-num" id="scoreNum"></div>
+          <div class="score-denom" id="scoreDenom"></div>
+        </div>
+      </div>
+      <div class="score-pct" id="scorePct"></div>
+      <div class="score-label" id="scoreLabel"></div>
+      <div class="results-actions">
+        <button class="btn btn-outline btn-lg" onclick="retakeQuiz()"><i class="fa-solid fa-rotate-left"></i> Retake Quiz</button>
+        <button class="btn btn-primary btn-lg" onclick="showView('home')"><i class="fa-solid fa-house"></i> Back to Home</button>
+      </div>
+    </div>
+    <div class="section-header">
+      <span class="section-title">Review</span>
+    </div>
+    <div class="review-list" id="reviewList"></div>
+  </div>
+</main>
+
+<!-- New Topic Modal -->
+<div class="modal-overlay" id="newTopicModal">
+  <div class="modal">
+    <h3>New Topic</h3>
+    <div class="form-group">
+      <label for="newTopicName">Topic Name</label>
+      <input type="text" id="newTopicName" placeholder="e.g. Biology 101" maxlength="80"
+        onkeydown="if(event.key==='Enter') createTopic()">
+    </div>
+    <div id="newTopicError" class="alert alert-error" style="display:none"></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeNewTopicModal()"><i class="fa-solid fa-xmark"></i> Cancel</button>
+      <button class="btn btn-primary" onclick="createTopic()"><i class="fa-solid fa-check"></i> Create</button>
+    </div>
+  </div>
+</div>
+
+<!-- Import Results Modal -->
+<div class="modal-overlay" id="importModal">
+  <div class="modal" style="max-width:500px">
+    <h3>CSV Import Results</h3>
+    <div id="importResults"></div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" onclick="closeImportModal()"><i class="fa-solid fa-check"></i> Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Confirm Modal -->
+<div class="modal-overlay" id="deleteModal">
+  <div class="modal">
+    <h3 id="deleteModalTitle">Delete?</h3>
+    <p id="deleteModalMsg" style="color:var(--muted);font-size:0.9rem"></p>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeDeleteModal()"><i class="fa-solid fa-xmark"></i> Cancel</button>
+      <button class="btn btn-danger" onclick="confirmDelete()"><i class="fa-solid fa-trash"></i> Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- Preset Image Picker Modal -->
+<div class="modal-overlay" id="presetPickerModal">
+  <div class="modal" style="max-width:430px">
+    <h3 style="margin-bottom:1rem"><i class="fa-solid fa-image" style="color:var(--primary);margin-right:0.4rem"></i>Choose Image</h3>
+    <div class="preset-grid" id="presetGrid"></div>
+    <div class="modal-actions" style="margin-top:0.9rem">
+      <button class="btn btn-secondary" onclick="closePresetPicker()"><i class="fa-solid fa-xmark"></i> Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── Data Layer ───────────────────────────────────────────────────────────────
+const STORAGE_KEY = 'quizAppData';
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : { topics: [] };
+  } catch { return { topics: [] }; }
+}
+
+function saveData(data) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  syncToFile();
+}
+
+function genId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+
+// ─── State ────────────────────────────────────────────────────────────────────
+let db = loadData();
+let currentView = 'home';
+let editingTopicId = null;   // null = new topic
+let editingTopicDraft = null; // draft with name + questions
+let editingQuestionId = null; // null = new question
+let selectedCorrect = null;
+
+// Quiz state
+let quizTopicId = null;
+let quizQuestions = [];
+let quizIndex = 0;
+let quizAnswers = [];
+
+// Delete state
+let pendingDelete = null; // { type: 'topic'|'question', topicId, questionId }
+
+// ─── View Router ──────────────────────────────────────────────────────────────
+const VIEWS = {
+  home: { el: 'viewHome', title: 'Quiz App', subtitle: 'Your personal quiz trainer', back: null },
+  editTopic: { el: 'viewEditTopic', title: 'Edit Topic', subtitle: '', back: 'home' },
+  editQuestion: { el: 'viewEditQuestion', title: 'Edit Question', subtitle: '', back: 'editTopic' },
+  quiz: { el: 'viewQuiz', title: 'Quiz', subtitle: '', back: 'home' },
+  results: { el: 'viewResults', title: 'Results', subtitle: '', back: null },
+};
+
+function showView(name) {
+  const cfg = VIEWS[name];
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById(cfg.el).classList.add('active');
+  document.getElementById('headerTitle').textContent = cfg.title;
+  document.getElementById('headerSubtitle').textContent = cfg.subtitle;
+  const backBtn = document.getElementById('backBtn');
+  if (cfg.back) {
+    backBtn.style.display = '';
+    backBtn.onclick = () => showView(cfg.back);
+  } else {
+    backBtn.style.display = 'none';
+  }
+  // Show Import/NewTopic nav buttons only on home
+  const isHome = name === 'home';
+  document.getElementById('navFileBtn').style.display     = (isHome && ('showSaveFilePicker' in window)) ? '' : 'none';
+  document.getElementById('navImportBtn').style.display   = isHome ? '' : 'none';
+  document.getElementById('navNewTopicBtn').style.display = isHome ? '' : 'none';
+  // Show progress bar only during quiz
+  document.getElementById('headerProgress').style.display = name === 'quiz' ? '' : 'none';
+  currentView = name;
+
+  if (name === 'home') renderHome();
+  if (name === 'editTopic') renderEditTopic();
+  if (name === 'editQuestion') renderEditQuestion();
+}
+
+// ─── Home View ────────────────────────────────────────────────────────────────
+const PRESETS = [
+  { key:'language', label:'Language', emoji:'📚', color:'#6366f1', gradient:'linear-gradient(135deg,#6366f1,#8b5cf6)', keywords:['english','language','grammar','verb','phrasal','word','vocabulary','spell','writing','reading','literature','poem'] },
+  { key:'math',     label:'Math',     emoji:'🔢', color:'#f59e0b', gradient:'linear-gradient(135deg,#f59e0b,#f97316)', keywords:['math','algebra','calculus','geometry','number','equation','arithmetic','statistic'] },
+  { key:'science',  label:'Science',  emoji:'🔬', color:'#10b981', gradient:'linear-gradient(135deg,#10b981,#06b6d4)', keywords:['science','biology','chemistry','physics','lab','cell','molecule','atom','genetic'] },
+  { key:'geography',label:'Geography',emoji:'🌍', color:'#06b6d4', gradient:'linear-gradient(135deg,#06b6d4,#3b82f6)', keywords:['geography','world','map','country','continent','ocean','capital','climate'] },
+  { key:'history',  label:'History',  emoji:'🏛️', color:'#d97706', gradient:'linear-gradient(135deg,#f59e0b,#b45309)', keywords:['history','war','ancient','medieval','revolution','civilization','empire','century'] },
+  { key:'tech',     label:'Technology',emoji:'💻',color:'#3b82f6', gradient:'linear-gradient(135deg,#1d4ed8,#6366f1)', keywords:['tech','computer','code','program','software','hardware','digital','data','network','web','internet','ai'] },
+  { key:'music',    label:'Music',    emoji:'🎵', color:'#ec4899', gradient:'linear-gradient(135deg,#ec4899,#f43f5e)', keywords:['music','song','instrument','note','melody','rhythm','band','guitar','piano','sing'] },
+  { key:'art',      label:'Art',      emoji:'🎨', color:'#a855f7', gradient:'linear-gradient(135deg,#a855f7,#ec4899)', keywords:['art','paint','draw','design','color','creative','visual','sculpt','photo'] },
+  { key:'sports',   label:'Sports',   emoji:'⚽', color:'#22c55e', gradient:'linear-gradient(135deg,#22c55e,#16a34a)', keywords:['sport','football','soccer','basketball','tennis','swim','run','athlete','olympic','fitness'] },
+  { key:'food',     label:'Food',     emoji:'🍕', color:'#f97316', gradient:'linear-gradient(135deg,#f97316,#eab308)', keywords:['food','cook','recipe','nutrition','diet','meal','restaurant','cuisine'] },
+  { key:'health',   label:'Health',   emoji:'🏥', color:'#10b981', gradient:'linear-gradient(135deg,#10b981,#22c55e)', keywords:['health','medical','body','medicine','doctor','anatomy','disease','nurse','hospital'] },
+  { key:'business', label:'Business', emoji:'💼', color:'#64748b', gradient:'linear-gradient(135deg,#475569,#0f172a)', keywords:['business','economy','finance','marketing','management','trade','company','entrepreneur','invest'] },
+  { key:'travel',   label:'Travel',   emoji:'✈️', color:'#0ea5e9', gradient:'linear-gradient(135deg,#0ea5e9,#06b6d4)', keywords:['travel','trip','tour','country','city','culture','adventure','vacation','holiday'] },
+  { key:'animals',  label:'Animals',  emoji:'🦁', color:'#f59e0b', gradient:'linear-gradient(135deg,#f59e0b,#fbbf24)', keywords:['animal','wildlife','pet','zoo','nature','species','bird','mammal','insect'] },
+  { key:'general',  label:'General',  emoji:'📝', color:'#6366f1', gradient:'linear-gradient(135deg,#6366f1,#8b5cf6)', keywords:[] },
+];
+
+function getAutoPreset(name) {
+  const lower = name.toLowerCase();
+  for (const p of PRESETS) {
+    if (p.keywords.some(k => lower.includes(k))) return p.key;
+  }
+  return null;
+}
+
+function getCardGradient(t, i) {
+  if (t.preset) {
+    const p = PRESETS.find(pr => pr.key === t.preset);
+    if (p) return p.gradient;
+  }
+  return TOPIC_STRIPES[i % TOPIC_STRIPES.length];
+}
+
+function renderTopicBanner(t, i) {
+  if (t.image) {
+    return `<div class="topic-card-banner"><img src="${t.image}" alt=""></div>`;
+  }
+  if (t.preset) {
+    const p = PRESETS.find(pr => pr.key === t.preset);
+    if (p) return `<div class="topic-card-banner" style="background:${p.gradient}"><div class="topic-banner-emoji">${p.emoji}</div></div>`;
+  }
+  return `<div class="topic-card-banner" style="background:${TOPIC_STRIPES[i % TOPIC_STRIPES.length]}"><div class="topic-banner-initial">${esc(t.name.charAt(0).toUpperCase())}</div></div>`;
+}
+
+const TOPIC_STRIPES = [
+  'linear-gradient(90deg,#6366f1,#8b5cf6)',
+  'linear-gradient(90deg,#ec4899,#f43f5e)',
+  'linear-gradient(90deg,#10b981,#06b6d4)',
+  'linear-gradient(90deg,#f59e0b,#f97316)',
+  'linear-gradient(90deg,#06b6d4,#3b82f6)',
+  'linear-gradient(90deg,#a855f7,#ec4899)',
+];
+
+const TOPIC_FLAT_COLORS = ['#6366f1','#ec4899','#10b981','#f59e0b','#06b6d4','#a855f7'];
+
+let topicsViewMode = localStorage.getItem('quizViewMode') || 'list';
+
+function setViewMode(mode) {
+  topicsViewMode = mode;
+  localStorage.setItem('quizViewMode', mode);
+  document.getElementById('btnViewList').classList.toggle('active', mode === 'list');
+  document.getElementById('btnViewGrid').classList.toggle('active', mode === 'grid');
+  renderHome();
+}
+
+function renderHome() {
+  db = loadData();
+  const grid  = document.getElementById('topicsGrid');
+  const empty = document.getElementById('emptyState');
+  const toggle = document.getElementById('viewToggle');
+
+  if (!db.topics.length) {
+    empty.style.display = '';
+    grid.style.display  = 'none';
+    toggle.style.display = 'none';
+    return;
+  }
+
+  empty.style.display  = 'none';
+  grid.style.display   = 'block';
+  toggle.style.display = 'flex';
+
+  // keep toggle buttons in sync
+  document.getElementById('btnViewList').classList.toggle('active', topicsViewMode === 'list');
+  document.getElementById('btnViewGrid').classList.toggle('active', topicsViewMode === 'grid');
+
+  if (topicsViewMode === 'grid') {
+    grid.innerHTML = `<div class="topics-box-view">${db.topics.map((t, i) => {
+      const preset = t.preset ? PRESETS.find(p => p.key === t.preset) : null;
+      const iconColor = preset ? preset.color : TOPIC_FLAT_COLORS[i % TOPIC_FLAT_COLORS.length];
+      const bannerBg  = preset ? preset.gradient : TOPIC_STRIPES[i % TOPIC_STRIPES.length];
+      const bannerInner = t.image
+        ? `<img src="${t.image}" alt="">`
+        : preset
+          ? `<div class="topic-banner-emoji">${preset.emoji}</div>`
+          : `<div class="topic-banner-initial">${esc(t.name.charAt(0).toUpperCase())}</div>`;
+      return `
+      <div class="topic-card-box">
+        <div class="topic-card-box__banner" style="${t.image ? '' : `background:${bannerBg}`}">
+          ${bannerInner}
+        </div>
+        <div class="topic-card-box__body">
+          <div class="topic-card-box__title">${esc(t.name)}</div>
+          <div class="topic-card-box__meta">
+            <span class="topic-card-box__dot" style="background:${iconColor}"></span>
+            ${t.questions.length} question${t.questions.length !== 1 ? 's' : ''}
+          </div>
+          <div class="topic-card-box__footer">
+            <button class="btn btn-primary btn-sm"
+              ${t.questions.length === 0 ? 'disabled title="Add questions first"' : ''}
+              onclick="startQuiz('${t.id}')">
+              <i class="fa-solid fa-play"></i> Start Quiz
+            </button>
+            <div class="topic-card-menu">
+              <button class="menu-btn" onclick="toggleTopicMenu('${t.id}',event)" title="Options">
+                <i class="fa-solid fa-ellipsis-vertical"></i>
+              </button>
+              <div class="menu-dropdown" id="menu_${t.id}">
+                <div class="menu-item" onclick="openEditTopic('${t.id}');closeAllMenus()">
+                  <i class="fa-solid fa-pen"></i> Edit Topic
+                </div>
+                <div class="menu-item menu-item-danger" onclick="openDeleteTopic('${t.id}');closeAllMenus()">
+                  <i class="fa-solid fa-trash"></i> Delete
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    }).join('')}</div>`;
+  } else {
+    grid.innerHTML = `<div class="topics-list">${db.topics.map((t, i) => {
+      const preset = t.preset ? PRESETS.find(p => p.key === t.preset) : null;
+      const iconColor = preset ? preset.color : TOPIC_FLAT_COLORS[i % TOPIC_FLAT_COLORS.length];
+      const iconContent = preset ? preset.emoji : `<span style="font-size:0.75rem;font-weight:700;color:${iconColor}">${esc(t.name.charAt(0).toUpperCase())}</span>`;
+      return `
+      <div class="topic-row">
+        <div class="topic-row__icon" style="background:${iconColor}1a">${iconContent}</div>
+        <div class="topic-row__info">
+          <div class="topic-row__title">${esc(t.name)}</div>
+          <div class="topic-row__count">
+            <span class="topic-row__dot" style="background:${iconColor}"></span>
+            ${t.questions.length} question${t.questions.length !== 1 ? 's' : ''}
+          </div>
+        </div>
+        <div class="topic-row__actions">
+          <button class="btn btn-primary btn-sm"
+            ${t.questions.length === 0 ? 'disabled title="Add questions first"' : ''}
+            onclick="startQuiz('${t.id}')">
+            <i class="fa-solid fa-play"></i> Start Quiz
+          </button>
+          <div class="topic-card-menu">
+            <button class="menu-btn" onclick="toggleTopicMenu('${t.id}',event)" title="Options">
+              <i class="fa-solid fa-ellipsis-vertical"></i>
+            </button>
+            <div class="menu-dropdown" id="menu_${t.id}">
+              <div class="menu-item" onclick="openEditTopic('${t.id}');closeAllMenus()">
+                <i class="fa-solid fa-pen"></i> Edit Topic
+              </div>
+              <div class="menu-item menu-item-danger" onclick="openDeleteTopic('${t.id}');closeAllMenus()">
+                <i class="fa-solid fa-trash"></i> Delete
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    }).join('')}</div>`;
+  }
+}
+
+// ─── New Topic Modal ──────────────────────────────────────────────────────────
+function openNewTopicModal() {
+  document.getElementById('newTopicName').value = '';
+  document.getElementById('newTopicError').style.display = 'none';
+  document.getElementById('newTopicModal').classList.add('open');
+  setTimeout(() => document.getElementById('newTopicName').focus(), 50);
+}
+function closeNewTopicModal() {
+  document.getElementById('newTopicModal').classList.remove('open');
+}
+function createTopic() {
+  const name = document.getElementById('newTopicName').value.trim();
+  if (!name) {
+    showModalError('newTopicError', 'Please enter a topic name.');
+    return;
+  }
+  const topic = { id: genId(), name, questions: [], preset: getAutoPreset(name) };
+  db.topics.push(topic);
+  saveData(db);
+  closeNewTopicModal();
+  openEditTopic(topic.id);
+}
+
+// ─── Edit Topic View ──────────────────────────────────────────────────────────
+function openEditTopic(topicId) {
+  editingTopicId = topicId;
+  const topic = db.topics.find(t => t.id === topicId);
+  // Deep copy for draft editing
+  editingTopicDraft = JSON.parse(JSON.stringify(topic));
+  showView('editTopic');
+}
+
+function renderEditTopic() {
+  document.getElementById('topicNameInput').value = editingTopicDraft.name;
+  VIEWS.editTopic.title = 'Edit Topic';
+  document.getElementById('headerTitle').textContent = 'Edit Topic';
+  updateEditBanner();
+  renderQuestionList();
+}
+
+function updateEditBanner() {
+  const banner = document.getElementById('topicEditBanner');
+  const stripeEl = document.getElementById('topicEditStripe');
+  const stripeIdx = db.topics.findIndex(t => t.id === editingTopicId);
+  const defaultGradient = TOPIC_STRIPES[stripeIdx >= 0 ? stripeIdx % TOPIC_STRIPES.length : 0];
+  let inner = '', bg = '';
+  if (editingTopicDraft.image) {
+    inner = `<img src="${editingTopicDraft.image}" alt="">`;
+  } else if (editingTopicDraft.preset) {
+    const p = PRESETS.find(pr => pr.key === editingTopicDraft.preset);
+    if (p) { bg = p.gradient; inner = `<div class="topic-banner-emoji">${p.emoji}</div>`; }
+  } else {
+    bg = defaultGradient;
+    inner = `<div class="topic-banner-initial">${esc((editingTopicDraft.name||'?').charAt(0).toUpperCase())}</div>`;
+  }
+  if (stripeEl) stripeEl.style.background = bg || defaultGradient;
+  const hasCustom = !!(editingTopicDraft.image || editingTopicDraft.preset);
+  banner.style.background = bg;
+  banner.innerHTML = `
+    ${inner}
+    <div class="banner-overlay"></div>
+    <div class="banner-btns">
+      <button class="banner-btn" onclick="openPresetPicker()" title="Change Image">
+        <i class="fa-solid fa-image"></i>
+      </button>
+      ${hasCustom ? `<button class="banner-btn" onclick="removeTopicImage()" title="Remove" style="background:rgba(239,68,68,0.6)">
+        <i class="fa-solid fa-trash"></i>
+      </button>` : ''}
+    </div>`;
+}
+
+function onTopicImgSelected(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    editingTopicDraft.image = ev.target.result;
+    editingTopicDraft.preset = null;
+    updateEditBanner();
+  };
+  reader.readAsDataURL(file);
+  e.target.value = '';
+}
+
+function removeTopicImage() {
+  editingTopicDraft.image = null;
+  editingTopicDraft.preset = null;
+  updateEditBanner();
+}
+
+function openPresetPicker() {
+  const grid = document.getElementById('presetGrid');
+  grid.innerHTML = PRESETS.map(p => `
+    <div class="preset-thumb ${editingTopicDraft.preset === p.key ? 'selected' : ''}" style="background:${p.gradient}" onclick="selectPreset('${p.key}')">
+      <div class="preset-thumb-content">
+        <div class="preset-thumb-emoji">${p.emoji}</div>
+        <div class="preset-thumb-label">${p.label}</div>
+      </div>
+    </div>`).join('') + `
+    <div class="preset-thumb preset-upload-thumb" onclick="document.getElementById('topicImgInput').click();closePresetPicker()">
+      <div class="preset-thumb-content">
+        <div class="preset-thumb-emoji" style="filter:none;font-size:1.4rem">📤</div>
+        <div class="preset-thumb-label" style="color:var(--muted);text-shadow:none">Upload</div>
+      </div>
+    </div>`;
+  document.getElementById('presetPickerModal').classList.add('open');
+}
+
+function closePresetPicker() {
+  document.getElementById('presetPickerModal').classList.remove('open');
+}
+
+function selectPreset(key) {
+  editingTopicDraft.preset = key;
+  editingTopicDraft.image = null;
+  closePresetPicker();
+  updateEditBanner();
+}
+
+function renderQuestionList() {
+  const container = document.getElementById('questionList');
+  const qs = editingTopicDraft.questions;
+  if (!qs.length) {
+    container.innerHTML = `<div class="empty-state" style="padding:1.5rem">
+      <p style="margin-bottom:0;color:var(--muted);font-size:0.9rem">No questions yet. Add your first question!</p>
+    </div>`;
+    return;
+  }
+  container.innerHTML = `<div class="question-list">${qs.map((q, i) => `
+    <div class="question-item">
+      <div class="question-num">${i + 1}</div>
+      <div style="flex:1">
+        <div class="question-text-preview">${esc(q.text)}</div>
+        <div class="question-answer-preview">Correct: <strong>${q.correct}</strong> — ${esc(q.options[q.correct] || '')}</div>
+      </div>
+      <div class="question-item-actions">
+        <button class="btn btn-secondary btn-sm" onclick="openEditQuestion('${q.id}')"><i class="fa-solid fa-pen"></i></button>
+        <button class="btn btn-danger btn-sm" onclick="openDeleteQuestion('${q.id}')"><i class="fa-solid fa-trash"></i></button>
+      </div>
+    </div>
+  `).join('')}</div>`;
+}
+
+function saveTopic() {
+  const name = document.getElementById('topicNameInput').value.trim();
+  if (!name) {
+    alert('Please enter a topic name.');
+    document.getElementById('topicNameInput').focus();
+    return;
+  }
+  editingTopicDraft.name = name;
+  const idx = db.topics.findIndex(t => t.id === editingTopicId);
+  if (idx >= 0) db.topics[idx] = editingTopicDraft;
+  saveData(db);
+  showView('home');
+}
+
+// ─── Edit Question View ────────────────────────────────────────────────────────
+const OPTION_KEYS = ['A', 'B', 'C', 'D', 'E'];
+
+function openEditQuestion(questionId) {
+  editingQuestionId = questionId;
+  if (questionId) {
+    const q = editingTopicDraft.questions.find(q => q.id === questionId);
+    selectedCorrect = q.correct;
+  } else {
+    selectedCorrect = null;
+  }
+  showView('editQuestion');
+}
+
+function renderEditQuestion() {
+  const qId = editingQuestionId;
+  const q = qId ? editingTopicDraft.questions.find(q => q.id === qId) : null;
+
+  document.getElementById('questionTextInput').value = q ? q.text : '';
+  document.getElementById('questionError').style.display = 'none';
+
+  const list = document.getElementById('optionsList');
+  list.innerHTML = OPTION_KEYS.map(key => {
+    const val = q ? (q.options[key] || '') : '';
+    const isSel = selectedCorrect === key;
+    return `
+      <div class="option-row ${isSel ? 'selected' : ''}" id="optRow_${key}">
+        <div class="option-label-badge">${key}</div>
+        <input type="text" class="option-input" id="opt_${key}" value="${esc(val)}"
+          placeholder="Option ${key}" maxlength="200">
+        <button class="correct-btn" onclick="selectCorrect('${key}')">
+          ${isSel ? '<i class="fa-solid fa-check"></i> Correct' : 'Mark correct'}
+        </button>
+      </div>`;
+  }).join('');
+}
+
+function selectCorrect(key) {
+  selectedCorrect = key;
+  OPTION_KEYS.forEach(k => {
+    const row = document.getElementById('optRow_' + k);
+    const btn = row.querySelector('.correct-btn');
+    if (k === key) {
+      row.classList.add('selected');
+      btn.innerHTML = '<i class="fa-solid fa-check"></i> Correct';
+    } else {
+      row.classList.remove('selected');
+      btn.innerHTML = 'Mark correct';
+    }
+  });
+}
+
+function saveQuestion() {
+  const text = document.getElementById('questionTextInput').value.trim();
+  const options = {};
+  OPTION_KEYS.forEach(k => {
+    options[k] = document.getElementById('opt_' + k).value.trim();
+  });
+
+  const errEl = document.getElementById('questionError');
+
+  if (!text) {
+    showEl(errEl, 'Please enter a question.');
+    return;
+  }
+  const filledOpts = OPTION_KEYS.filter(k => options[k]);
+  if (filledOpts.length < 2) {
+    showEl(errEl, 'Please provide at least 2 options.');
+    return;
+  }
+  if (!selectedCorrect) {
+    showEl(errEl, 'Please mark one option as the correct answer.');
+    return;
+  }
+  if (!options[selectedCorrect]) {
+    showEl(errEl, `The correct answer option (${selectedCorrect}) is empty.`);
+    return;
+  }
+
+  errEl.style.display = 'none';
+
+  if (editingQuestionId) {
+    const q = editingTopicDraft.questions.find(q => q.id === editingQuestionId);
+    q.text = text;
+    q.options = options;
+    q.correct = selectedCorrect;
+  } else {
+    editingTopicDraft.questions.push({
+      id: genId(),
+      text,
+      options,
+      correct: selectedCorrect,
+    });
+  }
+  showView('editTopic');
+}
+
+// ─── Delete ───────────────────────────────────────────────────────────────────
+function openDeleteTopic(topicId) {
+  const t = db.topics.find(t => t.id === topicId);
+  pendingDelete = { type: 'topic', topicId };
+  document.getElementById('deleteModalTitle').textContent = 'Delete Topic';
+  document.getElementById('deleteModalMsg').textContent =
+    `Delete "${t.name}" and all its ${t.questions.length} question(s)? This cannot be undone.`;
+  document.getElementById('deleteModal').classList.add('open');
+}
+
+function openDeleteQuestion(questionId) {
+  const q = editingTopicDraft.questions.find(q => q.id === questionId);
+  pendingDelete = { type: 'question', questionId };
+  document.getElementById('deleteModalTitle').textContent = 'Delete Question';
+  document.getElementById('deleteModalMsg').textContent =
+    `Delete this question? "${q.text.slice(0, 80)}${q.text.length > 80 ? '…' : ''}"`;
+  document.getElementById('deleteModal').classList.add('open');
+}
+
+function closeDeleteModal() {
+  document.getElementById('deleteModal').classList.remove('open');
+  pendingDelete = null;
+}
+
+function confirmDelete() {
+  if (!pendingDelete) return;
+  if (pendingDelete.type === 'topic') {
+    db.topics = db.topics.filter(t => t.id !== pendingDelete.topicId);
+    saveData(db);
+    closeDeleteModal();
+    renderHome();
+  } else if (pendingDelete.type === 'question') {
+    editingTopicDraft.questions = editingTopicDraft.questions.filter(q => q.id !== pendingDelete.questionId);
+    closeDeleteModal();
+    renderQuestionList();
+  }
+}
+
+// ─── Quiz ─────────────────────────────────────────────────────────────────────
+function startQuiz(topicId) {
+  const topic = db.topics.find(t => t.id === topicId);
+  if (!topic || !topic.questions.length) return;
+  quizTopicId = topicId;
+  quizQuestions = shuffleArray([...topic.questions]);
+  quizIndex = 0;
+  quizAnswers = [];
+  VIEWS.quiz.title = topic.name;
+  VIEWS.quiz.subtitle = '';
+  showView('quiz');
+  renderQuizQuestion();
+}
+
+function renderQuizQuestion() {
+  const q = quizQuestions[quizIndex];
+  const total = quizQuestions.length;
+  const pct = (quizIndex / total) * 100;
+
+  document.getElementById('headerProgressFill').style.width = pct + '%';
+  document.getElementById('headerProgressLabel').textContent = `${quizIndex + 1} / ${total}`;
+  document.getElementById('headerSubtitle').textContent = `Question ${quizIndex + 1} of ${total}`;
+  document.getElementById('quizQuestion').textContent = q.text;
+  document.getElementById('nextBtn').style.display = 'none';
+
+  const opts = document.getElementById('quizOptions');
+  const filled = OPTION_KEYS.filter(k => q.options[k]);
+  opts.innerHTML = filled.map(key => `
+    <button class="quiz-option" id="qopt_${key}" onclick="selectAnswer('${key}')">
+      <div class="opt-badge">${key}</div>
+      <div class="opt-text">${esc(q.options[key])}</div>
+    </button>
+  `).join('');
+}
+
+function selectAnswer(chosen) {
+  const q = quizQuestions[quizIndex];
+  if (document.querySelector('.quiz-option.answered')) return; // already answered
+
+  quizAnswers.push({ questionId: q.id, chosen, correct: q.correct });
+
+  const filled = OPTION_KEYS.filter(k => q.options[k]);
+  filled.forEach(key => {
+    const btn = document.getElementById('qopt_' + key);
+    if (!btn) return;
+    btn.classList.add('answered');
+    if (key === q.correct) btn.classList.add('correct');
+    else if (key === chosen && chosen !== q.correct) btn.classList.add('wrong');
+  });
+
+  const isLast = quizIndex === quizQuestions.length - 1;
+  const nextBtn = document.getElementById('nextBtn');
+  nextBtn.style.display = '';
+  nextBtn.innerHTML = isLast
+    ? '<i class="fa-solid fa-flag-checkered"></i> See Results'
+    : 'Next <i class="fa-solid fa-arrow-right"></i>';
+}
+
+function nextQuestion() {
+  quizIndex++;
+  if (quizIndex >= quizQuestions.length) {
+    showResults();
+  } else {
+    renderQuizQuestion();
+  }
+}
+
+function retakeQuiz() {
+  startQuiz(quizTopicId);
+}
+
+// ─── Results ──────────────────────────────────────────────────────────────────
+function showResults() {
+  const total = quizQuestions.length;
+  const correct = quizAnswers.filter(a => a.chosen === a.correct).length;
+  const pct = Math.round((correct / total) * 100);
+
+  let emoji, label;
+  if (pct === 100) { emoji = '🏆'; label = 'Perfect score! Outstanding!'; }
+  else if (pct >= 80) { emoji = '🎉'; label = 'Great job! Keep it up!'; }
+  else if (pct >= 60) { emoji = '👍'; label = 'Good effort! Room to improve.'; }
+  else if (pct >= 40) { emoji = '📖'; label = 'Keep studying, you\'ll get there!'; }
+  else { emoji = '💪'; label = 'Don\'t give up — practice makes perfect!'; }
+
+  document.getElementById('scoreEmoji').textContent = emoji;
+  document.getElementById('scoreNum').textContent = correct;
+  document.getElementById('scoreDenom').textContent = `/ ${total}`;
+  document.getElementById('scorePct').textContent = pct + '%';
+  document.getElementById('scoreLabel').textContent = label;
+
+  VIEWS.results.title = 'Results';
+  VIEWS.results.subtitle = db.topics.find(t => t.id === quizTopicId)?.name || '';
+
+  const reviewList = document.getElementById('reviewList');
+  reviewList.innerHTML = quizAnswers.map((a, i) => {
+    const q = quizQuestions.find(q => q.id === a.questionId);
+    const isCorrect = a.chosen === a.correct;
+    return `
+      <div class="review-item ${isCorrect ? 'r-correct' : 'r-wrong'}">
+        <div class="review-q">${i + 1}. ${esc(q.text)}</div>
+        <div class="review-answer">
+          ${isCorrect
+            ? `<span class="review-correct">&#10003; ${a.chosen}: ${esc(q.options[a.chosen])}</span>`
+            : `<span class="review-wrong">&#10007; Your answer: ${a.chosen}: ${esc(q.options[a.chosen] || '(none)')}</span>
+               &nbsp;&#8594;&nbsp;
+               <span class="review-correct">Correct: ${a.correct}: ${esc(q.options[a.correct])}</span>`
+          }
+        </div>
+      </div>`;
+  }).join('');
+
+  showView('results');
+}
+
+// ─── CSV Import ───────────────────────────────────────────────────────────────
+document.getElementById('csvFileInput').addEventListener('change', function () {
+  const file = this.files[0];
+  if (!file) return;
+  this.value = ''; // reset so same file can be re-imported
+  const reader = new FileReader();
+  reader.onload = e => processCSVImport(e.target.result);
+  reader.readAsText(file, 'UTF-8');
+});
+
+// Parses a CSV string into an array of string arrays.
+// Handles quoted fields (including quoted commas and newlines).
+function parseCSV(text) {
+  const rows = [];
+  let row = [];
+  let field = '';
+  let inQuotes = false;
+  // Normalize line endings
+  text = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    const next = text[i + 1];
+
+    if (inQuotes) {
+      if (ch === '"' && next === '"') { field += '"'; i++; } // escaped quote
+      else if (ch === '"') { inQuotes = false; }
+      else { field += ch; }
+    } else {
+      if (ch === '"') { inQuotes = true; }
+      else if (ch === ',') { row.push(field.trim()); field = ''; }
+      else if (ch === '\n') {
+        row.push(field.trim()); field = '';
+        if (row.some(c => c !== '')) rows.push(row);
+        row = [];
+      } else { field += ch; }
+    }
+  }
+  // Last field / row
+  row.push(field.trim());
+  if (row.some(c => c !== '')) rows.push(row);
+
+  return rows;
+}
+
+function processCSVImport(text) {
+  db = loadData();
+  const rows = parseCSV(text);
+
+  let addedTopics = 0, addedQuestions = 0;
+  const skipped = [];
+
+  // Detect and skip header row
+  let startRow = 0;
+  if (rows.length > 0) {
+    const first = rows[0].map(c => c.toLowerCase());
+    if (first[0] === 'topic' || first[1] === 'question') startRow = 1;
+  }
+
+  for (let i = startRow; i < rows.length; i++) {
+    const row = rows[i];
+    const lineNum = i + 1;
+
+    // Pad to 8 columns
+    while (row.length < 8) row.push('');
+
+    const [topicName, questionText, optA, optB, optC, optD, optE, answerRaw] = row;
+    const answer = answerRaw.trim().toUpperCase();
+
+    if (!topicName) { skipped.push(`Row ${lineNum}: missing topic name`); continue; }
+    if (!questionText) { skipped.push(`Row ${lineNum}: missing question text`); continue; }
+    if (!optA && !optB) { skipped.push(`Row ${lineNum}: need at least 2 options`); continue; }
+    if (!['A','B','C','D','E'].includes(answer)) {
+      skipped.push(`Row ${lineNum}: invalid answer "${answerRaw}" (must be A–E)`); continue;
+    }
+    const optMap = { A: optA, B: optB, C: optC, D: optD, E: optE };
+    if (!optMap[answer]) {
+      skipped.push(`Row ${lineNum}: answer "${answer}" points to an empty option`); continue;
+    }
+
+    // Find or create topic (case-insensitive match)
+    let topic = db.topics.find(t => t.name.toLowerCase() === topicName.toLowerCase());
+    if (!topic) {
+      topic = { id: genId(), name: topicName.trim(), questions: [] };
+      db.topics.push(topic);
+      addedTopics++;
+    }
+
+    topic.questions.push({
+      id: genId(),
+      text: questionText,
+      options: optMap,
+      correct: answer,
+    });
+    addedQuestions++;
+  }
+
+  saveData(db);
+  showImportResults(addedTopics, addedQuestions, skipped, rows.length - startRow);
+  renderHome();
+}
+
+function showImportResults(newTopics, newQuestions, skipped, total) {
+  const el = document.getElementById('importResults');
+  const processed = total - skipped.length;
+
+  el.innerHTML = `
+    <div class="import-summary">
+      <div class="${newQuestions > 0 ? 'ok' : 'warn'}">
+        ✓ ${newQuestions} question${newQuestions !== 1 ? 's' : ''} imported
+        across ${newTopics} new topic${newTopics !== 1 ? 's' : ''}
+        ${newTopics === 0 && newQuestions > 0 ? '(merged into existing topics)' : ''}
+      </div>
+      ${skipped.length > 0 ? `<div class="warn">⚠ ${skipped.length} row${skipped.length !== 1 ? 's' : ''} skipped</div>` : ''}
+      ${newQuestions === 0 && skipped.length === 0 ? '<div class="warn">No rows found in file.</div>' : ''}
+    </div>
+    ${skipped.length > 0 ? `
+      <div class="import-skipped">
+        <strong>Skipped rows:</strong>
+        <ul style="padding-left:1.2rem;margin-top:0.3rem">
+          ${skipped.map(s => `<li>${esc(s)}</li>`).join('')}
+        </ul>
+      </div>` : ''}
+    <p style="font-size:0.8rem;color:var(--muted);margin-top:0.75rem">
+      Expected format: <code>topic, question, A, B, C, D, E, correct</code>
+    </p>`;
+
+  document.getElementById('importModal').classList.add('open');
+}
+
+function closeImportModal() {
+  document.getElementById('importModal').classList.remove('open');
+}
+
+// ─── Utilities ────────────────────────────────────────────────────────────────
+function esc(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function showEl(el, msg) {
+  el.textContent = msg;
+  el.style.display = '';
+}
+
+function showModalError(id, msg) {
+  const el = document.getElementById(id);
+  el.textContent = msg;
+  el.style.display = '';
+}
+
+function shuffleArray(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+// Close modals on overlay click
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', e => {
+    if (e.target === overlay) {
+      overlay.classList.remove('open');
+      pendingDelete = null;
+    }
+  });
+});
+
+// ─── Topic card 3-dot menu ────────────────────────────────────────────────────
+function closeAllMenus() {
+  document.querySelectorAll('.menu-dropdown').forEach(m => m.classList.remove('open'));
+}
+function toggleTopicMenu(topicId, event) {
+  event.stopPropagation();
+  const menu = document.getElementById('menu_' + topicId);
+  const isOpen = menu.classList.contains('open');
+  closeAllMenus();
+  if (!isOpen) menu.classList.add('open');
+}
+document.addEventListener('click', closeAllMenus);
+
+// ─── Dark mode ────────────────────────────────────────────────────────────────
+function toggleDarkMode() {
+  const isDark = document.body.classList.toggle('dark');
+  localStorage.setItem('quizDarkMode', isDark ? '1' : '0');
+  document.getElementById('darkModeBtn').innerHTML = isDark
+    ? '<i class="fa-solid fa-sun"></i>'
+    : '<i class="fa-solid fa-moon"></i>';
+}
+
+// ─── File Storage (File System Access API) ────────────────────────────────────
+let dataFileHandle = null;
+
+function openHandleDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open('quizAppHandles', 1);
+    req.onupgradeneeded = e => e.target.result.createObjectStore('handles');
+    req.onsuccess = e => resolve(e.target.result);
+    req.onerror = reject;
+  });
+}
+async function getStoredHandle() {
+  try {
+    const idb = await openHandleDB();
+    return new Promise(r => {
+      const req = idb.transaction('handles','readonly').objectStore('handles').get('dataFile');
+      req.onsuccess = e => r(e.target.result ?? null);
+      req.onerror = () => r(null);
+    });
+  } catch { return null; }
+}
+async function storeHandle(handle) {
+  try {
+    const idb = await openHandleDB();
+    return new Promise((resolve, reject) => {
+      const tx = idb.transaction('handles','readwrite');
+      tx.objectStore('handles').put(handle, 'dataFile');
+      tx.oncomplete = resolve; tx.onerror = reject;
+    });
+  } catch {}
+}
+async function removeHandle() {
+  try {
+    const idb = await openHandleDB();
+    return new Promise(r => {
+      const tx = idb.transaction('handles','readwrite');
+      tx.objectStore('handles').delete('dataFile');
+      tx.oncomplete = r;
+    });
+  } catch {}
+}
+
+async function syncToFile() {
+  if (!dataFileHandle) return;
+  try {
+    const perm = await dataFileHandle.requestPermission({ mode: 'readwrite' });
+    if (perm !== 'granted') return;
+    const writable = await dataFileHandle.createWritable();
+    await writable.write(JSON.stringify(loadData(), null, 2));
+    await writable.close();
+  } catch (e) { console.warn('File sync failed:', e); }
+}
+
+async function connectFileStorage() {
+  try {
+    const handle = await window.showSaveFilePicker({
+      suggestedName: 'quiz-data.json',
+      types: [{ description: 'JSON Data', accept: { 'application/json': ['.json'] } }],
+    });
+    dataFileHandle = handle;
+    await storeHandle(handle);
+    await syncToFile();
+    updateFileBtn();
+  } catch (e) { if (e.name !== 'AbortError') console.warn(e); }
+}
+
+async function disconnectFileStorage() {
+  dataFileHandle = null;
+  await removeHandle();
+  updateFileBtn();
+}
+
+function updateFileBtn() {
+  const btn = document.getElementById('navFileBtn');
+  if (!btn) return;
+  if (dataFileHandle) {
+    btn.innerHTML = `<i class="fa-solid fa-link"></i><span class="nav-label"> ${dataFileHandle.name}</span>`;
+    btn.title = `Ligado: ${dataFileHandle.name} — clique para desligar`;
+    btn.classList.add('btn-nav-connected');
+    btn.onclick = disconnectFileStorage;
+  } else {
+    btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i><span class="nav-label"> Save to File</span>';
+    btn.title = 'Guardar dados num ficheiro na pasta do projeto';
+    btn.classList.remove('btn-nav-connected');
+    btn.onclick = connectFileStorage;
+  }
+}
+
+async function initFileStorage() {
+  if (!('showSaveFilePicker' in window)) return;
+  const handle = await getStoredHandle();
+  if (!handle) return;
+  const perm = await handle.queryPermission({ mode: 'readwrite' });
+  if (perm === 'granted') {
+    dataFileHandle = handle;
+    try {
+      const file = await handle.getFile();
+      const data = JSON.parse(await file.text());
+      if (data.topics) { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); db = data; }
+    } catch {}
+  } else if (perm === 'prompt') {
+    dataFileHandle = handle; // permission will be requested on next sync
+  }
+  updateFileBtn();
+}
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+if (localStorage.getItem('quizDarkMode') === '1') {
+  document.body.classList.add('dark');
+  document.getElementById('darkModeBtn').innerHTML = '<i class="fa-solid fa-sun"></i>';
+}
+initFileStorage();
+showView('home');
+</script>
+</body>
+</html>
